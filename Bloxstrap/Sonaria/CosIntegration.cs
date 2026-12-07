@@ -183,7 +183,8 @@ namespace Bloxstrap.Sonaria
                 long userId = _activityWatcher?.Data.UserId ?? 0;
                 long placeId = _activityWatcher?.Data.PlaceId ?? 0;
 
-                bool wanted = _inCos && userId > 0 && RemoteConfig.KillLeaderboardAllowed;
+                // the same look at the game drives the leaderboard and the kill sound, so it runs if either wants it
+                bool wanted = _inCos && userId > 0 && (KillTracker.Reporting || App.Settings.Prop.KillSoundEnabled);
 
                 if (!wanted)
                 {

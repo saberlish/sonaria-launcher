@@ -40,7 +40,9 @@
 
             <controls:OptionControl 
                 Header="Kill leaderboard" 
-                Description="Every KILL CONFIRMED you get in CoS counts towards the kill leaderboard in the Kosers of Sonaria Discord (#kill-leaderboard, weekly and all-time top 10, shown by Roblox username). It looks for the banner at the top of the game while Roblox is the window in front, and sends only your Roblox user ID and the time of the kill. This is on for everyone using the launcher." />
+                Description="Every KILL CONFIRMED you get in CoS counts towards the kill leaderboard in the Kosers of Sonaria Discord (#kill-leaderboard, weekly and all-time top 10, shown by Roblox username). It looks for the banner at the top of the game while Roblox is the window in front, and sends only your Roblox user ID and the time of the kill. Switch this off and nothing is sent. See the privacy policy on the KoStrap GitHub page.">
+                <ui:ToggleSwitch IsChecked="{Binding KillLeaderboardEnabled, Mode=TwoWay}" />
+            </controls:OptionControl>
         </StackPanel>
 
         <StackPanel>

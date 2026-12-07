@@ -112,6 +112,12 @@ namespace Bloxstrap.UI.ViewModels.Settings
             set => App.Settings.Prop.DamageCounterEnabled = value;
         }
 
+        public bool KillLeaderboardEnabled
+        {
+            get => App.Settings.Prop.KillLeaderboardEnabled;
+            set => App.Settings.Prop.KillLeaderboardEnabled = value;
+        }
+
         public bool ShowServerDetailsEnabled
         {
             get => App.Settings.Prop.ShowServerDetails;

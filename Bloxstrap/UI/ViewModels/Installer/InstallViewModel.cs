@@ -46,6 +46,12 @@ namespace Bloxstrap.UI.ViewModels.Installer
             set => installer.CreateStartMenuShortcuts = value;
         }
 
+        public bool KillLeaderboardEnabled
+        {
+            get => installer.EnableKillLeaderboard;
+            set => installer.EnableKillLeaderboard = value;
+        }
+
         public bool AnalyticsEnabled
         {
             get => installer.EnableAnalytics;

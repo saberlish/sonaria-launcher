@@ -56,6 +56,12 @@ namespace Bloxstrap.Models.Persistable
         public bool DamageCounterEnabled { get; set; } = false;
 
         /// <summary>
+        /// Sends each KILL CONFIRMED (your Roblox user ID and the time) to the Kosers of Sonaria kill leaderboard.
+        /// On unless the player switches it off, in the installer or in settings. See PRIVACY.md.
+        /// </summary>
+        public bool KillLeaderboardEnabled { get; set; } = true;
+
+        /// <summary>
         /// A sound played each time the kill tracker sees KILL CONFIRMED. Off until the user switches it on.
         /// </summary>
         public bool KillSoundEnabled { get; set; } = false;

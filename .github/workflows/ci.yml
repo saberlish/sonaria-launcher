@@ -36,6 +36,46 @@ jobs:
         name: KoStrap (${{ github.sha }})
         path: .\Bloxstrap\bin\Release\net6.0-windows\win-x64\publish\*
 
+    # Code signing through SignPath Foundation (see CODE_SIGNING_POLICY.md). Only release tags are signed,
+    # and only once the repository variable SIGNPATH_ORGANIZATION_ID and the secret SIGNPATH_API_TOKEN are
+    # set up. Until then releases go out unsigned, as before. Each signing request waits for an approver
+    # to approve it on signpath.io.
+    - name: Upload executable for signing
+      id: upload-unsigned
+      if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_ORGANIZATION_ID != ''
+      uses: actions/upload-artifact@v7
+      with:
+        name: KoStrap-unsigned-${{ github.ref_name }}.exe
+        path: .\Bloxstrap\bin\Release\net6.0-windows\win-x64\publish\KoStrap.exe
+        archive: false
+
+    - name: Sign with SignPath
+      if: steps.upload-unsigned.outcome == 'success'
+      uses: signpath/github-action-submit-signing-request@v3
+      with:
+        api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
+        organization-id: '${{ vars.SIGNPATH_ORGANIZATION_ID }}'
+        project-slug: 'sonaria-launcher'
+        signing-policy-slug: 'release-signing'
+        artifact-configuration-slug: 'exe'
+        github-artifact-id: '${{ steps.upload-unsigned.outputs.artifact-id }}'
+        skip-decompress: true
+        wait-for-completion: true
+        # gives an approver up to an hour to approve the request
+        wait-for-completion-timeout-in-seconds: 3600
+        output-artifact-directory: 'signed'
+
+    - name: Use the signed executable
+      if: steps.upload-unsigned.outcome == 'success'
+      shell: pwsh
+      run: |
+        $signed = Get-ChildItem signed -Recurse -Filter *.exe | Select-Object -First 1
+        if (-not $signed) { throw "SignPath returned no signed executable" }
+        $sig = Get-AuthenticodeSignature $signed.FullName
+        if ($sig.Status -ne 'Valid') { throw "Signed executable's signature is $($sig.Status)" }
+        Copy-Item $signed.FullName .\Bloxstrap\bin\Release\net6.0-windows\win-x64\publish\KoStrap.exe -Force
+        Write-Host "Signed by $($sig.SignerCertificate.Subject)"
+
     # Tags starting with v publish a release. A tag with a dash in it (v3.0.0-test1) is published as a pre-release,
     # which the launcher's own updater ignores.
     - name: Prepare release files
@@ -62,7 +102,7 @@ jobs:
         $legacy = "SonariaSoftwareLauncher-${{ github.ref_name }}.exe"
         Copy-Item $exe $legacy
         "$hash  $legacy" | Out-File "$legacy.sha256" -Encoding ascii
-        "Download ``$exe``. The ``SonariaSoftwareLauncher-`` file is the same launcher, kept only so older copies can update themselves.`n`nSHA-256 of ``$exe``: ``$hash``" | Out-File release-notes.md -Encoding utf8
+        "Download ``$exe``. The ``SonariaSoftwareLauncher-`` file is the same launcher, kept only so older copies can update themselves.`n`nSHA-256 of ``$exe``: ``$hash```n`n[Code signing policy](https://github.com/saberlish/sonaria-launcher/blob/main/CODE_SIGNING_POLICY.md) · [Privacy policy](https://github.com/saberlish/sonaria-launcher/blob/main/PRIVACY.md)" | Out-File release-notes.md -Encoding utf8
 
     - name: Create release
       if: startsWith(github.ref, 'refs/tags/v')

@@ -11,14 +11,14 @@ A PvP-focused Roblox launcher for Creatures of Sonaria, by Sonaria Software. For
 - **FPS boost.** One switch for the speed-ups Roblox still allows launchers to set.
 - **The usual launcher extras:** mods (cursor, sounds, fonts), Discord Rich Presence, server details, custom loading styles.
 
-Free for everyone. Windows 10 and 11 only.
+Free for everyone. Windows 10 and 11 only. [Code signing policy](CODE_SIGNING_POLICY.md) · [Privacy policy](PRIVACY.md)
 
 **[Download the latest version](https://github.com/saberlish/sonaria-launcher/releases/latest)**
 
 ## Download and install
 
 1. Get the latest `KoStrap-….exe` from the [latest release](https://github.com/saberlish/sonaria-launcher/releases/latest) on the Releases page. That page is the only official download.
-2. Run it. Windows SmartScreen may warn that the file is unknown because it is new and not yet code-signed: choose **More info**, then **Run anyway**.
+2. Run it. If Windows SmartScreen warns that the file is unknown, choose **More info**, then **Run anyway**. Releases are being moved over to code signing (see the [code signing policy](CODE_SIGNING_POLICY.md)); a signed release shows **SignPath Foundation** as the publisher.
 3. Follow the installer. It needs Microsoft's .NET 6 Desktop Runtime and will offer to get it if it is missing.
 
 Installing makes this your Roblox launcher, so pressing Play on the Roblox website opens it too. To go back to normal Roblox, uninstall it from Windows Settings.
@@ -32,7 +32,8 @@ The launcher only starts Roblox and works with Roblox's own local files: its set
 - **TickTracker** only looks. It reads your health bar off the screen, like you do. For the combat alert, while you are tabbed out it asks Windows for a picture of the Roblox window, the same way OBS window capture and Discord screen share do, and looks for the game's combat timer in it. It never reads the game's memory, never presses keys or clicks for you, and the pictures stay on your PC.
 - **The Damage Counter** only looks too. While you are in Creatures of Sonaria and Roblox is the window in front, it reads the game area off the screen like a screenshot, finds the red damage numbers you deal and reads them. While you are tabbed out it pauses. It never reads the game's memory, never presses keys or clicks for you, and the pictures stay on your PC.
 - **Engine settings** can only be the ones on Roblox's official allowlist. Roblox ignores everything else.
-- **Nothing about you is collected.** There is no analytics or crash reporting. The only things that use the internet are downloading Roblox, checking this repository for updates, tools and notices, Discord status (it goes only to the Discord app on your own PC and can be switched off), and server details if you turn that on.
+- **The kill leaderboard** sends your Roblox user ID and the time of each kill to the Sonaria Software kill service, and nothing else. You can switch it off in the installer or under Settings > Creatures of Sonaria.
+- **Nothing else about you is collected.** There is no analytics or crash reporting. The only other things that use the internet are downloading Roblox, checking this repository for updates, tools and notices, Discord status (it goes only to the Discord app on your own PC and can be switched off), and server details if you turn that on. The [privacy policy](PRIVACY.md) has the full list.
 
 ## Updates
 
@@ -88,6 +89,10 @@ Each time it opens, the launcher reads one small file from the [`config` branch]
 ## Building
 
 The launcher is a C# / WPF application. Every push is built by GitHub Actions (see `.github/workflows/ci.yml`), and pushing a tag starting with `v` publishes a release. The packaged tools the launcher downloads live on the `modules` branch.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Only release builds made by GitHub Actions from this repository are signed, and each one is approved by hand. Team roles and details are in the [code signing policy](CODE_SIGNING_POLICY.md).
 
 ## Licence and credit
 

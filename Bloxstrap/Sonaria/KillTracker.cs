@@ -19,6 +19,13 @@ namespace Bloxstrap.Sonaria
         /// </summary>
         public const string ServiceUrl = "https://sonaria-kills.equablemarz.workers.dev";
 
+        /// <summary>
+        /// Whether kills are sent to the kill service right now: the player hasn't switched the
+        /// leaderboard off, and it hasn't been switched off remotely. Checked each time, so switching it
+        /// off in settings stops sending straight away.
+        /// </summary>
+        public static bool Reporting => App.Settings.Prop.KillLeaderboardEnabled && RemoteConfig.KillLeaderboardAllowed;
+
         private const int LooksPerSecond = 4;
 
         // a banner needs this score in two looks in a row to count
@@ -115,7 +122,9 @@ namespace Bloxstrap.Sonaria
 
                                 App.Logger.WriteLine(LOG_IDENT, $"Kill confirmed (score {score:0.00})");
                                 KillSound.PlayForKill();
-                                AddKill(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+
+                                if (Reporting)
+                                    AddKill(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                             }
                         }
                         else
@@ -214,6 +223,13 @@ namespace Bloxstrap.Sonaria
         {
             lock (_sendLock)
             {
+                // switched off: kills not sent yet are dropped rather than sent later
+                if (!Reporting && _pending.Count > 0)
+                {
+                    _pending.Clear();
+                    SavePending();
+                }
+
                 if (_sending || _pending.Count == 0)
                     return;
 

@@ -7,6 +7,7 @@
       xmlns:resources="clr-namespace:Bloxstrap.Resources"
       xmlns:local="clr-namespace:Bloxstrap.UI.Elements.Installer.Pages"
       xmlns:controls="clr-namespace:Bloxstrap.UI.Elements.Controls"
+      xmlns:models="clr-namespace:Bloxstrap.UI.ViewModels"
       mc:Ignorable="d" 
       d:DesignHeight="450" d:DesignWidth="800"
       Title="InstallPage"
@@ -66,6 +67,18 @@
                 <ui:ToggleSwitch IsChecked="{Binding CreateStartMenuShortcuts, Mode=TwoWay}" />
             </controls:OptionControl>
         </Grid>
+
+        <TextBlock FontSize="20" FontWeight="SemiBold" Text="Privacy" TextWrapping="Wrap" Margin="0,16,0,0" />
+        <TextBlock FontSize="14" TextWrapping="Wrap">
+            KoStrap collects nothing about you, with one exception: the kill leaderboard. While you play Creatures of Sonaria, each KILL CONFIRMED you get sends your Roblox user ID and the time of the kill to the Sonaria Software kill service, so it can count towards #kill-leaderboard in the Kosers of Sonaria Discord. You can switch this off here or at any time in Settings.
+            <Hyperlink Command="models:GlobalViewModel.OpenWebpageCommand" CommandParameter="https://github.com/saberlish/sonaria-launcher/blob/main/PRIVACY.md">Read the privacy policy</Hyperlink>
+        </TextBlock>
+
+        <controls:OptionControl Margin="0,8,0,0"
+            Header="Count my kills on the kill leaderboard"
+            Description="Sends your Roblox user ID and the time of each kill. Nothing else leaves your PC.">
+            <ui:ToggleSwitch IsChecked="{Binding KillLeaderboardEnabled, Mode=TwoWay}" />
+        </controls:OptionControl>
 
     </StackPanel>
 </ui:UiPage>

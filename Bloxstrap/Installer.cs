@@ -29,6 +29,8 @@ namespace Bloxstrap
 
         public bool EnableAnalytics = false;
 
+        public bool EnableKillLeaderboard = true;
+
         public bool IsImplicitInstall = false;
 
         public string InstallLocationError { get; set; } = "";
@@ -103,6 +105,7 @@ namespace Bloxstrap
             App.FastFlags.Load(false);
 
             App.Settings.Prop.EnableAnalytics = EnableAnalytics;
+            App.Settings.Prop.KillLeaderboardEnabled = EnableKillLeaderboard;
 
             // a brand new install starts with FPS boost on. an existing engine configuration is left as it is
             if (!File.Exists(App.FastFlags.FileLocation))
