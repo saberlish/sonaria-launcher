@@ -14,56 +14,28 @@
       Scrollable="True"
       Loaded="Page_Loaded">
     <StackPanel Margin="0,0,14,14">
-        <TextBlock Margin="0,0,0,16" Text="{x:Static resources:Strings.Menu_FastFlags_Description}" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-
-        <controls:OptionControl 
-            Header="{x:Static resources:Strings.Menu_FastFlags_ManagerEnabled_Title}"
-            Description="{x:Static resources:Strings.Menu_FastFlags_ManagerEnabled_Description}">
-            <ui:ToggleSwitch IsChecked="{Binding UseFastFlagManager, Mode=TwoWay}" />
-        </controls:OptionControl>
+        <TextBlock Text="How smoothly Roblox runs. Changes apply the next time you launch." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
         <TextBlock Text="Frame rate" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
 
         <controls:OptionControl 
             Header="FPS boost" 
-            Description="Turns anti-aliasing off and sets textures to their lowest quality, the speed-ups Roblox still allows. It changes the two matching presets below.">
-            <ui:ToggleSwitch IsChecked="{Binding FpsBoost, Mode=TwoWay}" />
+            Description="{Binding FpsBoostDescription, Mode=OneWay}">
+            <ComboBox Margin="5,0,0,0" Padding="10,5,10,5" Width="240" ItemsSource="{Binding FpsBoostLevels, Mode=OneTime}" SelectedItem="{Binding SelectedFpsBoostLevel, Mode=TwoWay}" />
         </controls:OptionControl>
 
         <controls:OptionControl 
             Header="Frame rate limit" 
-            Description="Sets Roblox's maximum frame rate every time it starts. Roblox supports up to 240. Higher works, but Roblox says the game can become unstable.">
+            Description="Roblox's maximum frame rate, set every time it starts. Pick your monitor's refresh rate or higher. Roblox's own menu stops at 240; higher works, but Roblox says the game can become unstable.">
             <ComboBox Margin="5,0,0,0" Padding="10,5,10,5" Width="240" ItemsSource="{Binding FramerateLimits, Mode=OneTime}" SelectedItem="{Binding SelectedFramerateLimit, Mode=TwoWay}" />
         </controls:OptionControl>
 
-        <TextBlock Text="Roblox updates" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
-
-        <StackPanel>
-            <StackPanel.DataContext>
-                <vms:BehaviourViewModel />
-            </StackPanel.DataContext>
-
-            <controls:OptionControl 
-                Header="{x:Static resources:Strings.Menu_Behaviour_BackgroundUpdates_Title}"
-                Description="{x:Static resources:Strings.Menu_Behaviour_BackgroundUpdates_Description}">
-                <ui:ToggleSwitch IsChecked="{Binding BackgroundUpdates, Mode=TwoWay}" />
-            </controls:OptionControl>
-        </StackPanel>
-
-        <TextBlock Text="{x:Static resources:Strings.Common_Presets}" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
-
-        <TextBlock Text="{x:Static resources:Strings.Menu_FastFlags_Presets_Categories_Rendering}" FontSize="16" FontWeight="Medium" Margin="0,16,0,0" />
-        <controls:MarkdownTextBlock MarkdownText="{Binding Source={x:Static resources:Strings.Menu_FastFlags_Presets_D3DExclusiveFullscreenInfo}, Converter={StaticResource StringFormatConverter}, ConverterParameter='https://github.com/saberlish/sonaria-launcher#engine-settings'}"  Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Text="Graphics" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
 
         <controls:OptionControl 
-            Header="{x:Static resources:Strings.Menu_FastFlags_Presets_MSAA_Title}">
-            <ComboBox Margin="5,0,0,0" Padding="10,5,10,5" Width="200" ItemsSource="{Binding MSAALevels.Keys, Mode=OneTime}" Text="{Binding SelectedMSAALevel, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Path=., Converter={StaticResource EnumNameConverter}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
+            Header="Graphics mode" 
+            Description="Which graphics system Roblox draws with. Leave it on Automatic unless you get stutters or crashes: Vulkan can give more FPS on some PCs, DirectX 11 is the safest fallback.">
+            <ComboBox Margin="5,0,0,0" Padding="10,5,10,5" Width="240" ItemsSource="{Binding GraphicsModes, Mode=OneTime}" SelectedItem="{Binding SelectedGraphicsMode, Mode=TwoWay}" />
         </controls:OptionControl>
 
         <controls:OptionControl 
@@ -72,22 +44,20 @@
             <ui:ToggleSwitch IsChecked="{Binding FixDisplayScaling, Mode=TwoWay}" />
         </controls:OptionControl>
 
-        <controls:OptionControl 
-            Header="{x:Static resources:Strings.Menu_FastFlags_Presets_TextureQuality_Title}">
-            <ComboBox Margin="5,0,0,0" Padding="10,5,10,5" Width="200" ItemsSource="{Binding TextureQualities.Keys, Mode=OneTime}" Text="{Binding SelectedTextureQuality, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Path=., Converter={StaticResource EnumNameConverter}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-        </controls:OptionControl>
+        <TextBlock Text="Advanced" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
 
-        <controls:OptionControl 
-            Margin="0,24,0,0"
-            Header="{x:Static resources:Strings.Menu_FastFlags_Reset_Title}">
-            <ui:ToggleSwitch IsChecked="{Binding ResetConfiguration, Mode=TwoWay}" />
-        </controls:OptionControl>
+        <StackPanel>
+            <StackPanel.DataContext>
+                <vms:ModsViewModel />
+            </StackPanel.DataContext>
+
+            <ui:CardAction Margin="0,8,0,0" Icon="WindowWrench24" Command="{Binding OpenCompatSettingsCommand}">
+                <StackPanel>
+                    <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_Misc_CompatibilitySettings_Title}" TextWrapping="Wrap" />
+                    <controls:MarkdownTextBlock Margin="0,2,0,0" FontSize="12" MarkdownText="{Binding Source={x:Static resources:Strings.Menu_Mods_Misc_CompatibilitySettings_Description}, Converter={StaticResource StringFormatConverter}, ConverterParameter='https://devblogs.microsoft.com/directx/demystifying-full-screen-optimizations/'}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:CardAction>
+        </StackPanel>
 
         <ui:CardAction Margin="0,8,0,0" Icon="EditSettings24" Command="{Binding OpenFastFlagEditorCommand}" Visibility="{Binding CanShowFastFlagEditor}">
             <StackPanel>

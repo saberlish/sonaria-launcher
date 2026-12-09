@@ -110,7 +110,7 @@ namespace Bloxstrap
             // a brand new install starts with FPS boost on. an existing engine configuration is left as it is
             if (!File.Exists(App.FastFlags.FileLocation))
             {
-                Sonaria.FpsBoost.Set(true);
+                Sonaria.FpsBoost.Set(Sonaria.FpsBoostLevel.Balanced);
                 App.FastFlags.Save();
             }
 
@@ -614,7 +614,7 @@ namespace Bloxstrap
                     if (App.Settings.Prop.Theme == Theme.Default)
                         App.Settings.Prop.Theme = Theme.Dark;
 
-                    Sonaria.FpsBoost.Set(true);
+                    Sonaria.FpsBoost.Set(Sonaria.FpsBoostLevel.Balanced);
                 }
 
                 if (Utilities.CompareVersions(existingVer, "3.1.0") == VersionComparison.LessThan)
@@ -641,6 +641,21 @@ namespace Bloxstrap
                     // 3.5.5 made the Damage Counter off by default. earlier versions had it on for everyone,
                     // so it's switched off once on upgrade; players can turn it back on in settings
                     App.Settings.Prop.DamageCounterEnabled = false;
+                }
+
+                if (Utilities.CompareVersions(existingVer, "3.6.0") == VersionComparison.LessThan)
+                {
+                    // 3.6.0 turned FPS boost into levels. the old boost (anti-aliasing off, lowest textures)
+                    // moves onto Balanced, which adds grass off and simpler distant models. the engine
+                    // settings switch was removed from settings, so it's switched back on for everyone
+                    if (Sonaria.FpsBoost.HadOldBoost)
+                        Sonaria.FpsBoost.Set(Sonaria.FpsBoostLevel.Balanced);
+
+                    App.Settings.Prop.UseFastFlagManager = true;
+
+                    // 165 FPS became an option; anything that isn't an option falls back to 240
+                    if (App.Settings.Prop.FramerateLimit > 0 && !Sonaria.RobloxSettings.FramerateLimits.Contains(App.Settings.Prop.FramerateLimit))
+                        App.Settings.Prop.FramerateLimit = Sonaria.RobloxSettings.HighestSupported;
                 }
 
                 App.Settings.Save();

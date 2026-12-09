@@ -28,6 +28,12 @@
                 <vms:BehaviourViewModel />
             </StackPanel.DataContext>
 
+            <controls:OptionControl 
+                Header="{x:Static resources:Strings.Menu_Behaviour_BackgroundUpdates_Title}"
+                Description="{x:Static resources:Strings.Menu_Behaviour_BackgroundUpdates_Description}">
+                <ui:ToggleSwitch IsChecked="{Binding BackgroundUpdates, Mode=TwoWay}" />
+            </controls:OptionControl>
+
             <TextBlock Text="Roblox" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
 
             <controls:OptionControl 
@@ -59,13 +65,6 @@
 
             <TextBlock Text="Shortcuts" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
 
-            <controls:OptionControl 
-                Header="{x:Static resources:Strings.Menu_Shortcuts_ExtractIcons_Title}" 
-                Description="{Binding Source={x:Static resources:Strings.Menu_Shortcuts_ExtractIcons_Description}, Converter={StaticResource StringFormatConverter},ConverterParameter='https://github.com/saberlish/sonaria-launcher#shortcut-icons'}"
-                Margin="0,8,0,16">
-                <ui:ToggleSwitch IsChecked="{Binding ExtractIconsTask.NewState, Mode=TwoWay}" />
-            </controls:OptionControl>
-
             <TextBlock Text="{x:Static resources:Strings.Menu_Shortcuts_General_Title}" FontSize="16" FontWeight="Medium" />
             <TextBlock Text="{x:Static resources:Strings.Menu_Shortcuts_General_Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
@@ -90,34 +89,24 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <!-- https://stackoverflow.com/a/51967350 -->
-                    <ColumnDefinition>
-                        <ColumnDefinition.Style>
-                            <Style TargetType="ColumnDefinition">
-                            <Setter Property="Width" Value="*" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsStudioOptionVisible}" Value="False">
-                                    <Setter Property="Width" Value="0" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </ColumnDefinition.Style>
-                    </ColumnDefinition>
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <controls:OptionControl Grid.Column="0" Margin="0,0,2,0" Header="{x:Static resources:Strings.LaunchMenu_LaunchRoblox}">
+                <controls:OptionControl Grid.Column="0" Margin="0,0,4,0" Header="{x:Static resources:Strings.LaunchMenu_LaunchRoblox}">
                     <ui:ToggleSwitch IsChecked="{Binding PlayerIconTask.NewState, Mode=TwoWay}" />
                 </controls:OptionControl>
 
-                <controls:OptionControl Grid.Column="1" Margin="2,0,2,0" Header="{x:Static resources:Strings.LaunchMenu_LaunchRobloxStudio}">
-                    <ui:ToggleSwitch IsChecked="{Binding StudioIconTask.NewState, Mode=TwoWay}" />
-                </controls:OptionControl>
-
-                <controls:OptionControl Grid.Column="2" Margin="2,0,0,0" Header="{x:Static resources:Strings.Menu_Title}">
+                <controls:OptionControl Grid.Column="1" Margin="4,0,0,0" Header="{x:Static resources:Strings.Menu_Title}">
                     <ui:ToggleSwitch IsChecked="{Binding SettingsIconTask.NewState, Mode=TwoWay}" />
                 </controls:OptionControl>
             </Grid>
+
+            <controls:OptionControl 
+                Header="{x:Static resources:Strings.Menu_Shortcuts_ExtractIcons_Title}" 
+                Description="{Binding Source={x:Static resources:Strings.Menu_Shortcuts_ExtractIcons_Description}, Converter={StaticResource StringFormatConverter},ConverterParameter='https://github.com/saberlish/sonaria-launcher#shortcut-icons'}"
+                Margin="0,16,0,0">
+                <ui:ToggleSwitch IsChecked="{Binding ExtractIconsTask.NewState, Mode=TwoWay}" />
+            </controls:OptionControl>
         </StackPanel>
 
         <TextBlock Text="Advanced" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
@@ -215,13 +204,6 @@
                     <StackPanel>
                         <TextBlock FontSize="14" Text="{x:Static resources:Strings.Common_Help}" />
                         <TextBlock Margin="0,2,0,0" FontSize="12" Text="{x:Static resources:Strings.Menu_Mods_Help_Description}" Padding="0,0,16,0"  Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
-                    </StackPanel>
-                </ui:CardAction>
-
-                <ui:CardAction Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Icon="WindowWrench24" Command="{Binding OpenCompatSettingsCommand}">
-                    <StackPanel>
-                        <TextBlock FontSize="14" Text="{x:Static resources:Strings.Menu_Mods_Misc_CompatibilitySettings_Title}" TextWrapping="Wrap" />
-                        <controls:MarkdownTextBlock Margin="0,2,0,0" FontSize="12" MarkdownText="{Binding Source={x:Static resources:Strings.Menu_Mods_Misc_CompatibilitySettings_Description}, Converter={StaticResource StringFormatConverter}, ConverterParameter='https://devblogs.microsoft.com/directx/demystifying-full-screen-optimizations/'}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </ui:CardAction>
             </Grid>

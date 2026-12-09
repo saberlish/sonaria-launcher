@@ -24,6 +24,22 @@ namespace Bloxstrap
 
             { "Rendering.TextureQuality.OverrideEnabled", "DFFlagTextureQualityOverrideEnabled" },
             { "Rendering.TextureQuality.Level", "DFIntTextureQualityOverride" },
+
+            // used by FPS boost and graphics mode (Sonaria/FpsBoost.cs). all on Roblox's allowlist
+            { "Rendering.Grass.Min", "FIntFRMMinGrassDistance" },
+            { "Rendering.Grass.Max", "FIntFRMMaxGrassDistance" },
+
+            { "Rendering.MeshLOD.L0", "DFIntCSGLevelOfDetailSwitchingDistance" },
+            { "Rendering.MeshLOD.L12", "DFIntCSGLevelOfDetailSwitchingDistanceL12" },
+            { "Rendering.MeshLOD.L23", "DFIntCSGLevelOfDetailSwitchingDistanceL23" },
+            { "Rendering.MeshLOD.L34", "DFIntCSGLevelOfDetailSwitchingDistanceL34" },
+
+            { "Rendering.QualityLevel", "DFIntDebugFRMQualityLevelOverride" },
+            { "Rendering.PauseVoxelizer", "DFFlagDebugPauseVoxelizer" },
+
+            { "Rendering.Mode.D3D11", "FFlagDebugGraphicsPreferD3D11" },
+            { "Rendering.Mode.Vulkan", "FFlagDebugGraphicsPreferVulkan" },
+            { "Rendering.Mode.OpenGL", "FFlagDebugGraphicsPreferOpenGL" },
         };
 
         public static IReadOnlyDictionary<MSAAMode, string?> MSAAModes => new Dictionary<MSAAMode, string?>

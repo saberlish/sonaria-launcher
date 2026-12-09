@@ -3,16 +3,11 @@ using System.Windows.Input;
 
 using CommunityToolkit.Mvvm.Input;
 
-using Bloxstrap.Enums.FlagPresets;
 
 namespace Bloxstrap.UI.ViewModels.Settings
 {
     public class FastFlagsViewModel : NotifyPropertyChangedViewModel
     {
-        private Dictionary<string, object>? _preResetFlags;
-
-        public event EventHandler? RequestPageReloadEvent;
-        
         public event EventHandler? OpenFlagEditorEvent;
 
         private void OpenFastFlagEditor() => OpenFlagEditorEvent?.Invoke(this, EventArgs.Empty);
@@ -21,23 +16,24 @@ namespace Bloxstrap.UI.ViewModels.Settings
 
         public Visibility CanShowFastFlagEditor => App.IsStudioInstalled ? Visibility.Visible : Visibility.Collapsed;
 
-        public bool UseFastFlagManager
-        {
-            get => App.Settings.Prop.UseFastFlagManager;
-            set => App.Settings.Prop.UseFastFlagManager = value;
-        }
+        public IReadOnlyList<string> FpsBoostLevels { get; } = Sonaria.FpsBoost.Labels.Values.ToList();
 
-        public bool FpsBoost
+        public string SelectedFpsBoostLevel
         {
-            get => Sonaria.FpsBoost.IsEnabled;
+            get => Sonaria.FpsBoost.Labels[Sonaria.FpsBoost.Current];
             set
             {
-                Sonaria.FpsBoost.Set(value);
+                var match = Sonaria.FpsBoost.Labels.FirstOrDefault(x => x.Value == value);
 
-                OnPropertyChanged(nameof(SelectedMSAALevel));
-                OnPropertyChanged(nameof(SelectedTextureQuality));
+                if (match.Value is null)
+                    return;
+
+                Sonaria.FpsBoost.Set(match.Key);
+                OnPropertyChanged(nameof(FpsBoostDescription));
             }
         }
+
+        public string FpsBoostDescription => Sonaria.FpsBoost.Descriptions[Sonaria.FpsBoost.Current];
 
         public IReadOnlyList<string> FramerateLimits { get; } = Sonaria.RobloxSettings.FramerateLimits.Select(Sonaria.RobloxSettings.GetLabel).ToList();
 
@@ -53,15 +49,17 @@ namespace Bloxstrap.UI.ViewModels.Settings
             }
         }
 
-        public IReadOnlyDictionary<MSAAMode, string?> MSAALevels => FastFlagManager.MSAAModes;
+        public IReadOnlyList<string> GraphicsModes { get; } = Sonaria.FpsBoost.GraphicsModeLabels.Values.ToList();
 
-        public MSAAMode SelectedMSAALevel
+        public string SelectedGraphicsMode
         {
-            get => MSAALevels.FirstOrDefault(x => x.Value == App.FastFlags.GetPreset("Rendering.MSAA")).Key;
+            get => Sonaria.FpsBoost.GraphicsModeLabels[Sonaria.FpsBoost.CurrentGraphicsMode];
             set
             {
-                App.FastFlags.SetPreset("Rendering.MSAA", MSAALevels[value]);
-                OnPropertyChanged(nameof(FpsBoost));
+                var match = Sonaria.FpsBoost.GraphicsModeLabels.FirstOrDefault(x => x.Value == value);
+
+                if (match.Value is not null)
+                    Sonaria.FpsBoost.SetGraphicsMode(match.Key);
             }
         }
 
@@ -69,47 +67,6 @@ namespace Bloxstrap.UI.ViewModels.Settings
         {
             get => App.FastFlags.GetPreset("Rendering.DisableScaling") == "True";
             set => App.FastFlags.SetPreset("Rendering.DisableScaling", value ? "True" : null);
-        }
-
-        public IReadOnlyDictionary<TextureQuality, string?> TextureQualities => FastFlagManager.TextureQualityLevels;
-
-        public TextureQuality SelectedTextureQuality
-        {
-            get => TextureQualities.Where(x => x.Value == App.FastFlags.GetPreset("Rendering.TextureQuality.Level")).FirstOrDefault().Key;
-            set
-            {
-                if (value == TextureQuality.Default)
-                {
-                    App.FastFlags.SetPreset("Rendering.TextureQuality", null);
-                }
-                else
-                {
-                    App.FastFlags.SetPreset("Rendering.TextureQuality.OverrideEnabled", "True");
-                    App.FastFlags.SetPreset("Rendering.TextureQuality.Level", TextureQualities[value]);
-                }
-
-                OnPropertyChanged(nameof(FpsBoost));
-            }
-        }
-        public bool ResetConfiguration
-        {
-            get => _preResetFlags is not null;
-
-            set
-            {
-                if (value)
-                {
-                    _preResetFlags = new(App.FastFlags.Prop);
-                    App.FastFlags.Prop.Clear();
-                }
-                else
-                {
-                    App.FastFlags.Prop = _preResetFlags!;
-                    _preResetFlags = null;
-                }
-
-                RequestPageReloadEvent?.Invoke(this, EventArgs.Empty);
-            }
         }
     }
 }

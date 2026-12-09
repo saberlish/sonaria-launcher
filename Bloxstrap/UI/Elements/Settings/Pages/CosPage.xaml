@@ -13,7 +13,7 @@
       Title="CosPage"
       Scrollable="True">
     <StackPanel Margin="0,0,14,14">
-        <TextBlock Text="Everything made for Creatures of Sonaria: TickTracker, the Damage Counter, the Sonaria cursor, the game&apos;s font and server details." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Text="Everything made for Creatures of Sonaria: the in-game tools, kills, the Sonaria cursor and font, and server details." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
         <StackPanel DataContext="{x:Static vms:IntegrationsViewModel.Shared}">
             <TextBlock Text="Tools" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
@@ -37,7 +37,11 @@
                 Description="A panel like the game&apos;s own that adds up the damage you deal in the current fight. It only counts while the combat timer is up and goes back to 0 when the fight ends. It starts when you join CoS and closes when you leave. Drag it to move it, mouse wheel to resize, right-click for its own options. Off by default.">
                 <ui:ToggleSwitch IsChecked="{Binding DamageCounterEnabled, Mode=TwoWay}" />
             </controls:OptionControl>
+        </StackPanel>
 
+        <TextBlock Text="Kills" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
+
+        <StackPanel DataContext="{x:Static vms:IntegrationsViewModel.Shared}">
             <controls:OptionControl 
                 Header="Kill leaderboard" 
                 Description="Every KILL CONFIRMED you get in CoS counts towards the kill leaderboard in the Kosers of Sonaria Discord (#kill-leaderboard, weekly and all-time top 10, shown by Roblox username). It looks for the banner at the top of the game while Roblox is the window in front, and sends only your Roblox user ID and the time of the kill. Switch this off and nothing is sent. See the privacy policy on the KoStrap GitHub page.">
@@ -49,8 +53,6 @@
             <StackPanel.DataContext>
                 <vms:SonariaViewModel />
             </StackPanel.DataContext>
-
-            <TextBlock Text="Kill sound" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
 
             <controls:OptionControl
                 Header="Kill sound"

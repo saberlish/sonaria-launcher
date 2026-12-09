@@ -11,7 +11,7 @@ namespace Bloxstrap.Sonaria
         /// <summary>
         /// 0 means "leave whatever is set in Roblox alone"
         /// </summary>
-        public static readonly IReadOnlyList<int> FramerateLimits = new[] { 0, 60, 120, 144, 240, 320 };
+        public static readonly IReadOnlyList<int> FramerateLimits = new[] { 0, 60, 120, 144, 165, 240, 320 };
 
         /// <summary>
         /// The highest frame rate Roblox's own settings menu offers
