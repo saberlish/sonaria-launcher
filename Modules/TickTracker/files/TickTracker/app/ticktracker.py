@@ -42,7 +42,14 @@ except Exception:                 # the alert is an extra: the tick timer must s
     ttalert = None
     _alert_import_error = traceback.format_exc()
 
-VERSION = "4.4.0"
+try:
+    import ttailment
+    _ailment_import_error = None
+except Exception:                 # pausing on ailments is an extra too
+    ttailment = None
+    _ailment_import_error = traceback.format_exc()
+
+VERSION = "4.5.0-test1"
 # Looks at the health bar per second. Up to 4.3.0 this was 60, but every look makes Windows
 # hand over a copy of the screen, and doing that 60 times a second could make the game
 # micro-stutter. The badge shows whole seconds and heals are timed from the clock, not by
@@ -73,6 +80,9 @@ NO_BAR_PICTURE_GAP = 120.0    # seconds between saved pictures of a failed searc
 OVERLAY_PORT = 47615          # OBS Browser Source: http://127.0.0.1:47615/overlay
 LOST_RESET_SECONDS = 8.0      # in Roblox with no health bar this long = menu / new creature -> start fresh
 AWAY_RESET_SECONDS = 900.0    # tabbed out longer than this: the old rhythm isn't worth keeping
+# From 4.5.0: Bleed and Warden's Rage stop natural regen. While either icon shows in the
+# status row the countdown freezes (greyed) and carries on from that number once both are gone.
+AILMENT_LOOK_GAP = 0.33       # seconds between looks at the status row (a small grab, ~10-20 ms)
 IS_WIN = sys.platform == "win32"
 DEBUG = "--debug" in sys.argv
 
@@ -623,6 +633,13 @@ GRADIENTS = {
 HEART_CORAL = (251, 90, 108)
 HEART_PINK = (255, 187, 248)
 GRADIENTS[HEART_CORAL] = (HEART_CORAL, HEART_PINK)
+# Frozen countdown (Bleed / Warden's Rage): the same number, greyed out
+PAUSE_GREY = (150, 152, 160)
+GRADIENTS[PAUSE_GREY] = ((128, 130, 138), (178, 180, 188))
+
+
+def badge_colour(state):
+    return PAUSE_GREY if state == "paused" else HEART_CORAL
 
 
 def shadow_shapes(size):
@@ -698,7 +715,7 @@ def _draw_stone(size, state, heal, ss, shadow=True):
     cx, cy = W / 2, pad + r
     ow = 0                              # CoS buttons have no outline - the face meets the world
 
-    a = {"locked": 255, "tentative": 240, "searching": 235}.get(state, 150)
+    a = {"locked": 255, "paused": 255, "tentative": 240, "searching": 235}.get(state, 150)
 
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     # soft drop shadow, a little below the button like the game's
@@ -979,6 +996,21 @@ class Reader(threading.Thread):
         self.nobar_since = None         # in Roblox with no health bar, since when
         self.dirty = False
         self._snap = {"state": "nobar", "left": None, "flash": False}
+        # Bleed / Warden's Rage: freeze the countdown while either shows (see ttailment.py)
+        self.ail = None
+        if ttailment is not None:
+            try:
+                self.ail = ttailment.AilmentWatch(os.path.join(RES_DIR, "icons"),
+                                                  log=lambda msg: log("ailments: " + msg))
+                log(f"watching for: {', '.join(self.ail.names) or 'nothing (no icon pictures found)'}")
+            except Exception:
+                log("ailment watch couldn't start:\n" + traceback.format_exc())
+                self.ail = None
+        elif _ailment_import_error:
+            log("ailment watch couldn't load:\n" + _ailment_import_error)
+        self.ailments = frozenset()     # regen-stopping ailments showing right now
+        self.pause_since = None         # countdown frozen since (perf_counter time)
+        self.frozen_left = None         # the seconds-left it froze on
 
     def run(self):
         try:
@@ -1010,6 +1042,7 @@ class Reader(threading.Thread):
         last_peek = 0.0
         f6 = False
         front_t = 0.0
+        last_ail = 0.0
         while not self.stop:
             now = time.perf_counter()
             if now - front_t > 0.25:
@@ -1030,6 +1063,16 @@ class Reader(threading.Thread):
                     fill = C.read_fill(grab(sct, band), band_geo)
                     if fill is None and now - self.last_bar_seen > 1.0:
                         band = None                 # really gone - search for it again
+                if (self.ail is not None and fill is not None and not self.away and self.bar is not None
+                        and now - last_ail >= AILMENT_LOOK_GAP):
+                    last_ail = now
+                    try:
+                        # the icons can be anywhere along the row: search the game's full width
+                        reg = self.ail.region(self.bar, search_region(everything, roblox_area()))
+                        if reg is not None:
+                            self.ail.look(grab(sct, reg), self.bar[2])
+                    except Exception as e:
+                        self.errors.append(f"{time.strftime('%H:%M:%S')} ailment look: {e!r}")
                 if band is not None and not band_home and not self.away and now - last_peek > HOME_PEEK:
                     # Reading a bar that isn't at the remembered spot (a green panel in a menu,
                     # most likely). If the real one is back at its home, go to it.
@@ -1258,6 +1301,9 @@ class Reader(threading.Thread):
                 self.state = "nobar"
             return
         self.nobar_since = self.away_since = None
+        if self._pause_check(now):
+            self.last_bar_seen = now
+            return
         if now - self.last_bar_seen > 1.0:
             self.detector.reset()       # bar was hidden a while: start measuring afresh
         self.last_bar_seen = now
@@ -1273,13 +1319,40 @@ class Reader(threading.Thread):
         m.on_sample(now, fill)
         self.state = "locked" if m.anchor is not None else "searching"
 
+    def _pause_check(self, now):
+        """Bleed / Warden's Rage: True while the countdown is frozen (the caller then
+        skips the clock). Freezes on the number showing; on the way out, moves the
+        whole rhythm on by the frozen time so it carries on from that number."""
+        m = self.model
+        ail = self.ail.active() if self.ail is not None else frozenset()
+        if ail != self.ailments:
+            self.ailments = ail
+            self.dirty = True
+        if ail:
+            if self.pause_since is None:
+                self.frozen_left = m.seconds_left(now)
+                if self.frozen_left is None:
+                    return False         # nothing counting yet: nothing to freeze
+                self.pause_since = now
+                m.note(now, f"{' + '.join(sorted(ail))} showing -> countdown frozen on "
+                            f"{math.ceil(self.frozen_left - 0.05)}")
+            self.detector.reset()        # damage while frozen isn't a heal to time
+            return True
+        if self.pause_since is not None:
+            m.shift(now - self.pause_since, now)
+            self.pause_since = self.frozen_left = None
+            self.detector.reset()
+        return False
+
     # ---- for the badge: never waits on the reader for more than a moment ----
     def snapshot(self):
         if self.lock.acquire(timeout=0.02):
             try:
                 now = time.perf_counter()
-                self._snap = {"state": self.state, "left": self.model.seconds_left(now),
-                              "flash": now < self.flash_until}
+                paused = self.pause_since is not None and self.state != "nobar"
+                self._snap = {"state": "paused" if paused else self.state,
+                              "left": self.frozen_left if paused else self.model.seconds_left(now),
+                              "flash": now < self.flash_until and not paused}
             finally:
                 self.lock.release()
         return self._snap
@@ -1295,6 +1368,9 @@ class Reader(threading.Thread):
                 f"({self.full_searches} of the whole window)   bar's remembered spot: {self.home_note}",
                 f"looks at the bar: {self.looks[1]} at {SAMPLE_HZ} a second, {self.looks[0]} at {CALM_HZ} a second",
                 f"health bar: {self.bar}   reading: {self.fill}   state: {self.state}   tabbed out: {self.away}",
+                f"regen-stopping ailments: {sorted(self.ailments) or 'none'}   frozen: {self.pause_since is not None}   "
+                f"icon match scores: " + (", ".join(f"{k} {v:.2f}" for k, v in self.ail.scores.items())
+                                          if self.ail is not None else "watch not running"),
                 f"tick gap: {m.period:.3f}s  ({backed})  measured gaps: {[round(i, 2) for i in m.intervals]}",
                 f"rhythm confirmed by a tick: {m.confirmed}   expected ticks that never came: {m.misses}",
                 f"rhythms being weighed: " + "; ".join(
@@ -1369,7 +1445,7 @@ class OverlayServer(threading.Thread):
         with self.cache_lock:
             data = self.cache.get(key)
         if data is None:
-            img = render_badge(size, text, st, HEART_CORAL, "", False, icon=(text == "icon"))
+            img = render_badge(size, text, st, badge_colour(st), "", False, icon=(text == "icon"))
             buf = io.BytesIO()
             img.save(buf, "PNG")
             data = buf.getvalue()
@@ -1647,7 +1723,7 @@ class App:
             if text == "alert":                       # 'state' carries which picture of the pulse
                 img = render_alert(size, state / ALERT_FRAMES)
             else:
-                img = render_badge(size, text, state, HEART_CORAL, note, flash, icon=(text == "icon"))
+                img = render_badge(size, text, state, badge_colour(state), note, flash, icon=(text == "icon"))
             self.images[key] = img
         return img
 
@@ -1658,7 +1734,7 @@ class App:
             if text == "alert":
                 img = render_alert(size, state / ALERT_FRAMES)
             else:
-                img = render_badge(size, text, state, HEART_CORAL, note, flash, icon=(text == "icon"))
+                img = render_badge(size, text, state, badge_colour(state), note, flash, icon=(text == "icon"))
             bg = Image.new("RGBA", img.size, (255, 0, 254, 255))
             flat = img.copy()
             # keep the solid stone and text only; the soft shadow is drawn by the

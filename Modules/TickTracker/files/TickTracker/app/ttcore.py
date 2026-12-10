@@ -1563,6 +1563,31 @@ class GridClock:
         while self.drops and t - self.drops[0][0] > 20:
             self.drops.popleft()
 
+    def shift(self, dt, t=None):
+        """The countdown was frozen for dt seconds (Bleed / Warden's Rage stop regen):
+        move every rhythm, and everything remembered about the bar, dt later, so the
+        countdown carries on from the number it was frozen on and the frozen stretch
+        doesn't count as missed ticks."""
+        if dt <= 0:
+            return
+        for r in self.tracks:
+            r.pts = [(pt + dt, n) for (pt, n) in r.pts]
+            r.phase += dt
+        if self.ghost is not None:
+            g, level, when = self.ghost
+            if all(g is not r for r in self.tracks):
+                g.pts = [(pt + dt, n) for (pt, n) in g.pts]
+                g.phase += dt
+            self.ghost = (g, level, when + dt)
+        self.drops = deque((dt_ + dt, s, b) for (dt_, s, b) in self.drops)
+        self.fill_hist = deque((ft + dt, f) for (ft, f) in self.fill_hist)
+        self.blind = deque((a + dt, b + dt) for (a, b) in self.blind)
+        if self.last_sample is not None:
+            self.last_sample += dt
+        self.last_check += dt
+        if t is not None:
+            self.note(t, f"countdown was frozen {dt:.1f}s (regen-stopping ailment) -> carries on")
+
     def _glitch(self, t, d, after):
         """A dip that came straight back to exactly where it was (something passed over
         the bar for a moment - the mouse pointer, an effect) is not a hit plus a heal."""

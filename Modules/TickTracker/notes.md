@@ -1,9 +1,8 @@
 TickTracker, packaged as a module for KoStrap. The launcher downloads this file itself and checks it against a SHA-256 built into the launcher, so there is nothing to install by hand.
 
-Fewer lag spikes (4.4.0). In menus and the shop TickTracker could take a green panel for the health bar, lose it, and copy the whole game window again and again looking for the real one.
-- it remembers where the real health bar sits (once it has healed on the rhythm twice) and searches just that spot; the whole window is only copied after the bar has been missing from there for 20 seconds, then every 6 seconds at most
-- before the spot is learned it tries the bottom middle of the game first, and the whole window every 2 seconds at most
-- between heals it looks at the bar 8 times a second, not 20; around every expected heal it still looks 20 times a second, so ticks are timed as before
-- troubleshooting pictures are saved far less often
+Freezes on Bleed and Warden's Rage (4.5.0). Both stop natural regen, so while either icon shows in the status row (the row of round ailment icons above the ability bar) the countdown stops on the number it was showing and turns grey. Once both are gone it carries on from that same number.
+- it finds the icons itself, anywhere along the row, at any game size; there is nothing to set up and no setting to switch it off
+- the stack number on the icon (1-100) is ignored
+- it looks at the row 3 times a second (a thin strip of the game, about 15 ms of work each time)
 
-Tested in simulation only (whole-window copies fell from 43 to 5 in a session with two menu visits, and tick timing was the same to a hundredth of a second), not yet in a real game.
+TEST BUILD: not used by the launcher yet. Run TickTracker.exe from this zip by itself (switch TickTracker off in KoStrap first).
