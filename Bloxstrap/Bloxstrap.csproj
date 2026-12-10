@@ -9,8 +9,8 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <ApplicationIcon>Bloxstrap.ico</ApplicationIcon>
-    <Version>3.6.0</Version>
-    <FileVersion>3.6.0</FileVersion>
+    <Version>3.6.1</Version>
+    <FileVersion>3.6.1</FileVersion>
     <Product>KoStrap</Product>
     <AssemblyTitle>KoStrap</AssemblyTitle>
     <Company>Sonaria Software</Company>
