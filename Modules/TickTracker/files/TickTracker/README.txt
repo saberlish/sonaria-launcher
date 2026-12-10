@@ -7,16 +7,16 @@ natural heal tick. It reads your HEALTH bar off the screen, like you do.
 It only LOOKS - it never touches Roblox.
 
 
-FREEZES ON BLEED AND WARDEN'S RAGE (new in 4.5.0)
-  Bleed and Warden's Rage both stop natural regen. While either one's icon shows in
-  your status row (the row of round ailment icons above your ability bar), the badge
-  stops on the number it was showing and turns grey. When both are gone it carries
-  on counting from that same number.
-    - it finds the icons by itself, anywhere along the row, whatever size your game
+FREEZES ON WARDEN'S RAGE (new in 4.5.0)
+  Warden's Rage stops natural regen. While its icon shows in your status row (the
+  row of round ailment icons above your ability bar), the badge stops on the number
+  it was showing and turns grey. When it's gone it carries on counting from that
+  same number.
+    - it finds the icon by itself, anywhere along the row, whatever size your game
       window is. There's nothing to set up.
     - the stack number on the icon is ignored.
     - it looks at the row 10 times a second, at just a thin strip of the game.
-    - in this version it recognises Warden's Rage. Bleed is coming in an update.
+    - Bleed is coming in an update.
 
 
 FEWER LAG SPIKES (new in 4.4.0)
