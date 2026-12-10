@@ -38,10 +38,18 @@ ICON_FILES = {
     "bleed": "bleed.png",
 }
 LABELS = {"wardens_rage": "Warden's Rage", "bleed": "Bleed"}
-# Per-icon match score needed, where THRESH isn't strict enough. Bleed's red drops look a
-# lot like the other red ailment icons (burn scored 0.80 against bleed.png, real bleed
-# 0.97-0.98 at 720p-4K), so bleed needs a higher bar.
-THRESHOLDS = {"bleed": 0.88}
+# Bleed's red drops look a lot like the other red ailment icons: every one of them is a
+# red shape on the same slate disc, which is most of what the match score measures. So
+# bleed has to pass two tests (measured at 720p-1440p with the game's size misjudged by
+# up to 8% either way):
+#   - a higher match score:  real bleed 0.91-0.98, burn 0.70-0.84, others under 0.62
+#   - the right SHAPE:       how well the strongly coloured pixels overlap the picture's
+#                            (0-1): real bleed 0.80-0.93, burn 0.49-0.58, others under 0.50
+# The shape test is the one with room to spare, so the score bar can sit a little lower
+# than it would have to alone.
+THRESHOLDS = {"bleed": 0.86}
+SHAPE_MIN = {"bleed": 0.70}
+VIVID = 90               # max-min of a pixel's RGB that counts as strongly coloured (the disc is ~25)
 
 
 def _fast_len(n):
@@ -85,19 +93,75 @@ class _Template:
         sat = px.max(axis=1) - px.min(axis=1)
         vivid = px[sat >= np.percentile(sat, 80)]
         self.key = vivid.mean(axis=0)
-        self.key_need = max(6, int(0.35 * self._near_key(px)))
+        self.key16 = np.round(self.key).astype(np.int16)
+        self.key_need = max(6, int(0.35 * int(self.near_key(px).sum())))
+        # The icon's shape: its strongly coloured pixels (for the SHAPE_MIN test)
+        self.glyph = ((rgb.max(axis=-1) - rgb.min(axis=-1)) >= VIVID) & (self.mask > 0)
+        self.inside = self.mask > 0
 
-    def _near_key(self, px):
-        return int((np.abs(px - self.key).sum(axis=-1) < COLOUR_NEAR).sum())
+    def near_key(self, px):
+        """Which pixels are the icon's colour (bool, same shape as px without its last axis)."""
+        return np.abs(px - self.key).sum(axis=-1) < COLOUR_NEAR
 
-    def could_be_in(self, hay):
-        return self._near_key(hay.reshape(-1, 3)) >= self.key_need
+    def windows(self, hay):
+        """Where in the grab the icon could be: [(x0, x1)] column ranges, each holding
+        every placement of the picture that touches a patch of the icon's colour. The
+        icon always has its own colour in it, so nowhere else needs the full match -
+        and the row is mostly empty, so this is a small fraction of it."""
+        if hay.dtype == np.uint8:           # whole numbers: about 3x quicker than floats
+            near = np.abs(hay.astype(np.int16) - self.key16).sum(axis=-1) < COLOUR_NEAR
+        else:
+            near = self.near_key(hay)
+        cols = near.sum(axis=0)
+        if int(cols.sum()) < self.key_need:
+            return []
+        xs = np.nonzero(cols)[0]
+        W = hay.shape[1]
+        out = []
+        start = prev = int(xs[0])
+        for x in list(xs[1:]) + [None]:
+            if x is not None and x - prev <= self.w:      # same patch (or the next icon along)
+                prev = int(x)
+                continue
+            if int(cols[start:prev + 1].sum()) >= self.key_need:
+                x0, x1 = max(0, start - self.w), min(W, prev + self.w + 1)
+                # widths in steps of 32, so the FFTs worked out for one size get used again
+                width = -(-(x1 - x0) // 32) * 32
+                x1 = min(W, x0 + width)
+                x0 = max(0, x1 - width)
+                if out and x0 <= out[-1][1]:
+                    out[-1] = (out[-1][0], x1)
+                else:
+                    out.append((x0, x1))
+            if x is not None:
+                start = prev = int(x)
+        return out
+
+    def shape_score(self, hay, x, y):
+        """0-1: how well the strongly coloured pixels at (x, y) overlap the picture's own.
+        Tries one pixel each way, since the match is only good to the nearest pixel."""
+        want = self.glyph
+        if int(want.sum()) < 20:
+            return 1.0                  # a picture with no strong colour: nothing to compare
+        H, W = hay.shape[:2]
+        best = 0.0
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                yy, xx = y + dy, x + dx
+                if yy < 0 or xx < 0 or yy + self.h > H or xx + self.w > W:
+                    continue
+                p = hay[yy:yy + self.h, xx:xx + self.w]
+                got = ((p.max(axis=-1) - p.min(axis=-1)) >= VIVID) & self.inside
+                union = int((got | want).sum())
+                if union:
+                    best = max(best, int((got & want).sum()) / union)
+        return best
 
     def ffts(self, shape):
         """Conjugated FFTs of the mask and the three channels, for this padded size."""
         f = self._ffts.get(shape)
         if f is None:
-            if len(self._ffts) > 4:
+            if len(self._ffts) > 16:
                 self._ffts.clear()
             f = self._ffts[shape] = (np.conj(np.fft.rfft2(self.mask, shape)),
                                      [np.conj(np.fft.rfft2(self.t[..., c], shape)) for c in range(3)])
@@ -156,6 +220,7 @@ class AilmentWatch:
         self.on = {n: False for n in self.templates}
         self.hist = {n: deque(maxlen=max(ON_HITS, OFF_MISSES)) for n in self.templates}
         self.scores = {n: 0.0 for n in self.templates}
+        self.shapes = {n: None for n in self.templates}    # shape test result, where one applies
         self.looks = 0
         # When the current run of hits / misses began. A switch needs a few looks in a row
         # to be sure, so these say when the icon really came or went (to within one look),
@@ -201,20 +266,26 @@ class AilmentWatch:
         s = REF_BAR_W / float(max(40, bar_w)) * WORK_SCALE
         h, w = img.shape[:2]
         nw, nh = max(8, round(w * s)), max(8, round(h * s))
-        hay = np.asarray(Image.fromarray(np.ascontiguousarray(img)).resize((nw, nh), Image.BILINEAR),
-                         dtype=np.float32).astype(np.float64)
+        small = np.asarray(Image.fromarray(np.ascontiguousarray(img)).resize((nw, nh), Image.BILINEAR))
+        hay = None                          # the same picture as floats, made only if a match is needed
         before = self.active()
-        raw, fft = hay, None
         for name, tpl in self.templates.items():
-            if tpl.could_be_in(raw):
-                if fft is None:
-                    fft = _Hay(raw)
-                sc, _ = match_score(fft, tpl)
-            else:
-                sc = -1.0
+            # the full match, but only around patches of the icon's own colour
+            sc, at = -1.0, None
+            for (x0, x1) in tpl.windows(small):
+                if hay is None:
+                    hay = small.astype(np.float64)
+                s_, pos = match_score(hay[:, x0:x1], tpl)
+                if pos is not None and s_ > sc:
+                    sc, at = s_, (x0 + pos[0], pos[1])
             self.scores[name] = sc
             hits = self.hist[name]
             hit = sc >= THRESHOLDS.get(name, THRESH)
+            shape = None
+            if hit and name in SHAPE_MIN:
+                shape = tpl.shape_score(hay, *at)
+                hit = shape >= SHAPE_MIN[name]
+            self.shapes[name] = shape
             hits.append(hit)
             if hit:
                 self.first_miss[name] = None
@@ -226,7 +297,8 @@ class AilmentWatch:
                     self.first_miss[name] = now
             if not self.on[name] and len(hits) >= ON_HITS and all(list(hits)[-ON_HITS:]):
                 self.on[name] = True
-                self.log(f"{LABELS.get(name, name)} showing (match {sc:.2f})")
+                self.log(f"{LABELS.get(name, name)} showing (match {sc:.2f}"
+                         + (f", shape {shape:.2f})" if shape is not None else ")"))
             elif self.on[name] and len(hits) >= OFF_MISSES and not any(list(hits)[-OFF_MISSES:]):
                 self.on[name] = False
                 self.log(f"{LABELS.get(name, name)} gone (match {sc:.2f})")
@@ -242,3 +314,5 @@ class AilmentWatch:
         for n in self.templates:
             self.on[n] = False
             self.hist[n].clear()
+            self.first_hit[n] = self.first_miss[n] = None
+        self.changed_at = None

@@ -1300,6 +1300,13 @@ class Reader(threading.Thread):
                     self.dirty = True
                     m.full_reset()
                     self.detector.reset()
+                if self.pause_since is not None or self.ailments:
+                    # a fresh start is not frozen: the status row is looked at again from
+                    # scratch when the bar is back, instead of carrying an old freeze over
+                    self.pause_since = self.frozen_left = None
+                    self.ailments = frozenset()
+                    if self.ail is not None:
+                        self.ail.reset()
                 self.state = "nobar"
             return
         self.nobar_since = self.away_since = None

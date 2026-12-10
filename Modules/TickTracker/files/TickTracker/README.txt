@@ -15,9 +15,13 @@ FREEZES ON BLEED AND WARDEN'S RAGE (Rage new in 4.5.0, Bleed in 4.5.1)
     - it finds the icons by itself, anywhere along the row, whatever size your game
       window is. There's nothing to set up.
     - the number on the icon (how much bleed, how many Rage stacks) is ignored.
-    - Bleed has a stricter match than Rage, so the other red ailment icons (like burn)
-      don't freeze it by mistake.
-    - it looks at the row 10 times a second, at just a thin strip of the game.
+    - Bleed is checked twice - how close the match is, and whether the red part is
+      the right shape - so the other red ailment icons (like burn) don't freeze it
+      by mistake.
+    - it looks at the row 10 times a second, at just a thin strip of the game, and
+      only does the careful comparison around patches of the icon's own colour
+      (about a quarter of the work 4.5.0 did while a red or green icon was showing).
+    - opening a menu or swapping creature clears a freeze instead of carrying it over.
 
 
 FEWER LAG SPIKES (new in 4.4.0)
