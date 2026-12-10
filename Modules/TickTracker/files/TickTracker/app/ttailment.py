@@ -138,6 +138,12 @@ class AilmentWatch:
         self.hist = {n: deque(maxlen=max(ON_HITS, OFF_MISSES)) for n in self.templates}
         self.scores = {n: 0.0 for n in self.templates}
         self.looks = 0
+        # When the current run of hits / misses began. A switch needs a few looks in a row
+        # to be sure, so these say when the icon really came or went (to within one look),
+        # and the countdown freezes and carries on from those moments, not from when it was sure.
+        self.first_hit = {n: None for n in self.templates}
+        self.first_miss = {n: None for n in self.templates}
+        self.changed_at = None
 
     @property
     def names(self):
@@ -166,9 +172,10 @@ class AilmentWatch:
             return None
         return {"left": x0, "top": y0, "width": x1 - x0, "height": y1 - y0}
 
-    def look(self, img, bar_w):
-        """img: H x W x 3 RGB grab of region(); bar_w: the health bar's width on screen.
-        Returns (active set, changed: bool)."""
+    def look(self, img, bar_w, now=None):
+        """img: H x W x 3 RGB grab of region(); bar_w: the health bar's width on screen;
+        now: when the grab was taken. Returns (active set, changed: bool). After a change,
+        changed_at is when it really happened (the first look that saw it)."""
         if not self.templates:
             return self.active(), False
         self.looks += 1
@@ -183,7 +190,16 @@ class AilmentWatch:
             sc, _ = match_score(hay, tpl)
             self.scores[name] = sc
             hits = self.hist[name]
-            hits.append(sc >= THRESH)
+            hit = sc >= THRESH
+            hits.append(hit)
+            if hit:
+                self.first_miss[name] = None
+                if self.first_hit[name] is None:
+                    self.first_hit[name] = now
+            else:
+                self.first_hit[name] = None
+                if self.first_miss[name] is None:
+                    self.first_miss[name] = now
             if not self.on[name] and len(hits) >= ON_HITS and all(list(hits)[-ON_HITS:]):
                 self.on[name] = True
                 self.log(f"{LABELS.get(name, name)} showing (match {sc:.2f})")
@@ -191,6 +207,11 @@ class AilmentWatch:
                 self.on[name] = False
                 self.log(f"{LABELS.get(name, name)} gone (match {sc:.2f})")
         after = self.active()
+        if after != before and now is not None:
+            if len(after) > len(before):        # one came: frozen from its first sighting
+                self.changed_at = min(self.first_hit[n] or now for n in after - before)
+            else:                               # one went: from the first look it was missing
+                self.changed_at = max(self.first_miss[n] or now for n in before - after)
         return after, after != before
 
     def reset(self):

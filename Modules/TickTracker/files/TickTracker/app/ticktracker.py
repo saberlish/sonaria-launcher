@@ -1070,7 +1070,8 @@ class Reader(threading.Thread):
                         # the icons can be anywhere along the row: search the game's full width
                         reg = self.ail.region(self.bar, search_region(everything, roblox_area()))
                         if reg is not None:
-                            self.ail.look(grab(sct, reg), self.bar[2])
+                            shot_t = time.perf_counter()
+                            self.ail.look(grab(sct, reg), self.bar[2], shot_t)
                     except Exception as e:
                         self.errors.append(f"{time.strftime('%H:%M:%S')} ailment look: {e!r}")
                 if band is not None and not band_home and not self.away and now - last_peek > HOME_PEEK:
@@ -1328,18 +1329,21 @@ class Reader(threading.Thread):
         if ail != self.ailments:
             self.ailments = ail
             self.dirty = True
+        # when the icon really came / went (the first look that saw it), not when it was sure
+        at = getattr(self.ail, "changed_at", None)
+        at = now if at is None or at > now or now - at > 2.0 else at
         if ail:
             if self.pause_since is None:
-                self.frozen_left = m.seconds_left(now)
+                self.frozen_left = m.seconds_left(at)
                 if self.frozen_left is None:
                     return False         # nothing counting yet: nothing to freeze
-                self.pause_since = now
+                self.pause_since = at
                 m.note(now, f"{' + '.join(sorted(ail))} showing -> countdown frozen on "
                             f"{math.ceil(self.frozen_left - 0.05)}")
             self.detector.reset()        # damage while frozen isn't a heal to time
             return True
         if self.pause_since is not None:
-            m.shift(now - self.pause_since, now)
+            m.shift(max(0.0, at - self.pause_since), now)
             self.pause_since = self.frozen_left = None
             self.detector.reset()
         return False
