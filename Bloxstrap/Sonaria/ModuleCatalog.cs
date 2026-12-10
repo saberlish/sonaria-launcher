@@ -9,9 +9,9 @@ namespace Bloxstrap.Sonaria
         {
             Id = "TickTracker",
             Name = "TickTracker",
-            Version = "4.5.0",
-            DownloadUrl = $"https://github.com/{App.ProjectRepository}/releases/download/ticktracker-4.5.0/TickTracker-4.5.0.zip",
-            Sha256 = "02eff85aad46b43bad47f76446ca2834d4bc0981514132a2d42c649962edc0ce",
+            Version = "4.5.1",
+            DownloadUrl = $"https://github.com/{App.ProjectRepository}/releases/download/ticktracker-4.5.1/TickTracker-4.5.1.zip",
+            Sha256 = "ca53ebe0b099bb9b4f77e086c3f83e20b44b28ba1ec23f82b493aeef89312a87",
             EntryPoint = @"TickTracker\TickTracker.exe",
             SingleInstanceMutex = "TickTracker_single_instance"
         };
