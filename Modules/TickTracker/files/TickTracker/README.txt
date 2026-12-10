@@ -16,6 +16,7 @@ FREEZES ON BLEED AND WARDEN'S RAGE (new in 4.5.0)
       window is. There's nothing to set up.
     - the stack number on the icon is ignored.
     - it looks at the row 10 times a second, at just a thin strip of the game.
+    - in this version it recognises Warden's Rage. Bleed is coming in an update.
 
 
 FEWER LAG SPIKES (new in 4.4.0)
