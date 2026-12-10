@@ -38,6 +38,10 @@ ICON_FILES = {
     "bleed": "bleed.png",
 }
 LABELS = {"wardens_rage": "Warden's Rage", "bleed": "Bleed"}
+# Per-icon match score needed, where THRESH isn't strict enough. Bleed's red drops look a
+# lot like the other red ailment icons (burn scored 0.80 against bleed.png, real bleed
+# 0.97-0.98 at 720p-4K), so bleed needs a higher bar.
+THRESHOLDS = {"bleed": 0.88}
 
 
 def _fast_len(n):
@@ -210,7 +214,7 @@ class AilmentWatch:
                 sc = -1.0
             self.scores[name] = sc
             hits = self.hist[name]
-            hit = sc >= THRESH
+            hit = sc >= THRESHOLDS.get(name, THRESH)
             hits.append(hit)
             if hit:
                 self.first_miss[name] = None

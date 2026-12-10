@@ -1,4 +1,4 @@
-TICKTRACKER 4.5.0 - natural heal tick timer for Creatures of Sonaria
+TICKTRACKER 4.5.1 - natural heal tick timer for Creatures of Sonaria
 ==================================================================
 by Sonaria Software
 
@@ -7,16 +7,17 @@ natural heal tick. It reads your HEALTH bar off the screen, like you do.
 It only LOOKS - it never touches Roblox.
 
 
-FREEZES ON WARDEN'S RAGE (new in 4.5.0)
-  Warden's Rage stops natural regen. While its icon shows in your status row (the
-  row of round ailment icons above your ability bar), the badge stops on the number
-  it was showing and turns grey. When it's gone it carries on counting from that
-  same number.
-    - it finds the icon by itself, anywhere along the row, whatever size your game
+FREEZES ON BLEED AND WARDEN'S RAGE (Rage new in 4.5.0, Bleed in 4.5.1)
+  Bleed and Warden's Rage stop natural regen. While either icon shows in your status
+  row (the row of round ailment icons above your ability bar), the badge stops on the
+  number it was showing and turns grey. When it's gone it carries on counting from
+  that same number.
+    - it finds the icons by itself, anywhere along the row, whatever size your game
       window is. There's nothing to set up.
-    - the stack number on the icon is ignored.
+    - the number on the icon (how much bleed, how many Rage stacks) is ignored.
+    - Bleed has a stricter match than Rage, so the other red ailment icons (like burn)
+      don't freeze it by mistake.
     - it looks at the row 10 times a second, at just a thin strip of the game.
-    - Bleed is coming in an update.
 
 
 FEWER LAG SPIKES (new in 4.4.0)
