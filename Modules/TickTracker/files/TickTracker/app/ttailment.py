@@ -29,8 +29,9 @@ WORK_SCALE = 0.5         # match at half that size: plenty of detail, 4x less wo
 ROW_UP_TOP = 0.42        # top of the searched strip, this far above the bar's top
 ROW_UP_BOTTOM = 0.12     # bottom of the strip
 ROW_SIDE = 2.0           # without the game area: this far left of the bar and right of its end
+COLOUR_NEAR = 90         # summed RGB difference that counts as "the icon's colour"
 THRESH = 0.72            # match score (-1..1) that counts as the icon being there
-ON_HITS, OFF_MISSES = 2, 3   # looks in a row needed to switch an ailment on / off
+ON_HITS, OFF_MISSES = 2, 2   # looks in a row needed to switch an ailment on / off
 
 ICON_FILES = {
     "wardens_rage": "wardens_rage.png",
@@ -73,6 +74,20 @@ class _Template:
         self.t_energy = float((self.t ** 2).sum())
         self.h, self.w = sh, sw
         self._ffts = {}
+        # Quick pre-check: the icon's own colour (its most vivid pixels). If hardly any
+        # pixels of that colour are in the grab, the icon can't be there and the full
+        # match is skipped - most looks then cost well under a millisecond.
+        px = rgb[self.mask > 0]
+        sat = px.max(axis=1) - px.min(axis=1)
+        vivid = px[sat >= np.percentile(sat, 80)]
+        self.key = vivid.mean(axis=0)
+        self.key_need = max(6, int(0.35 * self._near_key(px)))
+
+    def _near_key(self, px):
+        return int((np.abs(px - self.key).sum(axis=-1) < COLOUR_NEAR).sum())
+
+    def could_be_in(self, hay):
+        return self._near_key(hay.reshape(-1, 3)) >= self.key_need
 
     def ffts(self, shape):
         """Conjugated FFTs of the mask and the three channels, for this padded size."""
@@ -185,9 +200,14 @@ class AilmentWatch:
         hay = np.asarray(Image.fromarray(np.ascontiguousarray(img)).resize((nw, nh), Image.BILINEAR),
                          dtype=np.float32).astype(np.float64)
         before = self.active()
-        hay = _Hay(hay)
+        raw, fft = hay, None
         for name, tpl in self.templates.items():
-            sc, _ = match_score(hay, tpl)
+            if tpl.could_be_in(raw):
+                if fft is None:
+                    fft = _Hay(raw)
+                sc, _ = match_score(fft, tpl)
+            else:
+                sc = -1.0
             self.scores[name] = sc
             hits = self.hist[name]
             hit = sc >= THRESH

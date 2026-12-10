@@ -82,7 +82,8 @@ LOST_RESET_SECONDS = 8.0      # in Roblox with no health bar this long = menu / 
 AWAY_RESET_SECONDS = 900.0    # tabbed out longer than this: the old rhythm isn't worth keeping
 # From 4.5.0: Bleed and Warden's Rage stop natural regen. While either icon shows in the
 # status row the countdown freezes (greyed) and carries on from that number once both are gone.
-AILMENT_LOOK_GAP = 0.33       # seconds between looks at the status row (a small grab, ~10-20 ms)
+AILMENT_LOOK_GAP = 0.10       # seconds between looks at the status row (a thin strip; the full match only runs
+                              # when the icon's colour is in it, so most looks cost under a millisecond)
 IS_WIN = sys.platform == "win32"
 DEBUG = "--debug" in sys.argv
 

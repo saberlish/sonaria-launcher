@@ -20,14 +20,13 @@
 
             <controls:OptionControl 
                 Header="TickTracker" 
-                Description="Shows the natural heal tick countdown badge, and alerts you on the badge if a fight starts while you are tabbed out. It is downloaded once, checked against a known fingerprint, then started for you. Right-click the badge for its own options."
+                Description="Countdown to your next natural heal tick. Right-click the badge for options."
                 x:Name="TickTrackerOption">
                 <ui:ToggleSwitch IsChecked="{Binding TickTrackerEnabled, Mode=TwoWay}" />
             </controls:OptionControl>
 
             <controls:OptionControl 
                 Header="Only show TickTracker in Creatures of Sonaria" 
-                Description="Starts it when you join CoS and closes it when you leave. Turn this off to keep it open whenever Roblox is running."
                 IsEnabled="{Binding InnerContent.IsChecked, ElementName=TickTrackerOption, Mode=OneWay}">
                 <ui:ToggleSwitch IsChecked="{Binding TickTrackerOnlyInCos, Mode=TwoWay}" />
             </controls:OptionControl>

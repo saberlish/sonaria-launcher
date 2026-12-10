@@ -15,7 +15,7 @@ FREEZES ON BLEED AND WARDEN'S RAGE (new in 4.5.0)
     - it finds the icons by itself, anywhere along the row, whatever size your game
       window is. There's nothing to set up.
     - the stack number on the icon is ignored.
-    - it looks at the row 3 times a second, at just a thin strip of the game.
+    - it looks at the row 10 times a second, at just a thin strip of the game.
 
 
 FEWER LAG SPIKES (new in 4.4.0)
