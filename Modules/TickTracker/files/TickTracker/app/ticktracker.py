@@ -49,7 +49,7 @@ except Exception:                 # pausing on ailments is an extra too
     ttailment = None
     _ailment_import_error = traceback.format_exc()
 
-VERSION = "4.5.0-test1"
+VERSION = "4.5.0-test2"
 # Looks at the health bar per second. Up to 4.3.0 this was 60, but every look makes Windows
 # hand over a copy of the screen, and doing that 60 times a second could make the game
 # micro-stutter. The badge shows whole seconds and heals are timed from the clock, not by
