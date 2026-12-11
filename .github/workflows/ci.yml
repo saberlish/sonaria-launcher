@@ -97,12 +97,7 @@ jobs:
         # the launcher's updater downloads this file and refuses an update that doesn't match it
         "$hash  $exe" | Out-File "$exe.sha256" -Encoding ascii
 
-        # 3.4.x and earlier (named Sonaria Software Launcher) only look for SonariaSoftwareLauncher-….exe,
-        # so the same file goes up under that name too until everyone has moved over
-        $legacy = "SonariaSoftwareLauncher-${{ github.ref_name }}.exe"
-        Copy-Item $exe $legacy
-        "$hash  $legacy" | Out-File "$legacy.sha256" -Encoding ascii
-        "Download ``$exe``. The ``SonariaSoftwareLauncher-`` file is the same launcher, kept only so older copies can update themselves.`n`nSHA-256 of ``$exe``: ``$hash```n`n[Code signing policy](https://github.com/saberlish/sonaria-launcher/blob/main/CODE_SIGNING_POLICY.md) · [Privacy policy](https://github.com/saberlish/sonaria-launcher/blob/main/PRIVACY.md)" | Out-File release-notes.md -Encoding utf8
+        "Download ``$exe``.`n`nSHA-256 of ``$exe``: ``$hash```n`n[Code signing policy](https://github.com/saberlish/sonaria-launcher/blob/main/CODE_SIGNING_POLICY.md) · [Privacy policy](https://github.com/saberlish/sonaria-launcher/blob/main/PRIVACY.md)" | Out-File release-notes.md -Encoding utf8
 
     - name: Create release
       if: startsWith(github.ref, 'refs/tags/v')
@@ -111,8 +106,6 @@ jobs:
         files: |
           KoStrap-${{ github.ref_name }}.exe
           KoStrap-${{ github.ref_name }}.exe.sha256
-          SonariaSoftwareLauncher-${{ github.ref_name }}.exe
-          SonariaSoftwareLauncher-${{ github.ref_name }}.exe.sha256
         name: KoStrap ${{ github.ref_name }}
         body_path: release-notes.md
         append_body: true
