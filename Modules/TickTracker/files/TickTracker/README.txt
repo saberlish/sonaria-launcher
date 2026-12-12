@@ -1,4 +1,4 @@
-TICKTRACKER 4.5.1 - natural heal tick timer for Creatures of Sonaria
+TICKTRACKER 4.6.0 - natural heal tick timer for Creatures of Sonaria
 ==================================================================
 by Sonaria Software
 
@@ -7,11 +7,23 @@ natural heal tick. It reads your HEALTH bar off the screen, like you do.
 It only LOOKS - it never touches Roblox.
 
 
-FREEZES ON BLEED AND WARDEN'S RAGE (Rage new in 4.5.0, Bleed in 4.5.1)
-  Bleed and Warden's Rage stop natural regen. While either icon shows in your status
-  row (the row of round ailment icons above your ability bar), the badge stops on the
-  number it was showing and turns grey. When it's gone it carries on counting from
-  that same number.
+RED FOR BLEED, BLUE FOR WARDEN'S RAGE (new in 4.6.0)
+  Bleed and Warden's Rage both stop natural regen, and each now has its own colour:
+    - BLEED: the badge stops on the number it was showing and turns red. When Bleed
+      is gone it carries on counting from that same number.
+    - WARDEN'S RAGE: the badge turns blue and keeps counting down. If it gets to 0
+      while Rage is still on, it stays on 0 - your tick is waiting for Rage to end.
+      The moment Rage ends counts as that tick, and the countdown starts again from 15.
+      If Rage ends before the countdown gets to 0, it just turns back to normal and
+      carries on.
+    - both at once: Bleed wins (red). Rage ending while you're still bleeding changes
+      nothing - when Bleed goes, it carries on from the red number.
+
+
+SPOTS BLEED AND WARDEN'S RAGE (Rage new in 4.5.0, Bleed in 4.5.1)
+  Bleed and Warden's Rage stop natural regen. TickTracker watches your status row
+  (the row of round ailment icons above your ability bar) for their icons. Up to
+  4.5.1 either one froze the badge on its number in grey; from 4.6.0 see above.
     - it finds the icons by itself, anywhere along the row, whatever size your game
       window is. There's nothing to set up.
     - the number on the icon (how much bleed, how many Rage stacks) is ignored.

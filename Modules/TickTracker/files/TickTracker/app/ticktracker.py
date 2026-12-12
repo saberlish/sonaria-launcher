@@ -49,7 +49,7 @@ except Exception:                 # pausing on ailments is an extra too
     ttailment = None
     _ailment_import_error = traceback.format_exc()
 
-VERSION = "4.5.1"
+VERSION = "4.6.0"
 # Looks at the health bar per second. Up to 4.3.0 this was 60, but every look makes Windows
 # hand over a copy of the screen, and doing that 60 times a second could make the game
 # micro-stutter. The badge shows whole seconds and heals are timed from the clock, not by
@@ -80,8 +80,13 @@ NO_BAR_PICTURE_GAP = 120.0    # seconds between saved pictures of a failed searc
 OVERLAY_PORT = 47615          # OBS Browser Source: http://127.0.0.1:47615/overlay
 LOST_RESET_SECONDS = 8.0      # in Roblox with no health bar this long = menu / new creature -> start fresh
 AWAY_RESET_SECONDS = 900.0    # tabbed out longer than this: the old rhythm isn't worth keeping
-# From 4.5.0: Bleed and Warden's Rage stop natural regen. While either icon shows in the
-# status row the countdown freezes (greyed) and carries on from that number once both are gone.
+# Bleed and Warden's Rage stop natural regen (both spotted in the status row, see ttailment.py).
+# From 4.6.0 they work differently:
+#   Bleed          - the countdown freezes on its number, in red, and carries on from that number
+#                    once Bleed is gone. Bleed wins whenever both show.
+#   Warden's Rage  - the countdown turns blue and keeps counting. If it reaches 0 it holds 0 (the
+#                    tick that was due waits for Rage to end), and the moment Rage ends counts as
+#                    that tick: 15s from then. If Rage ends before 0, it just carries on.
 AILMENT_LOOK_GAP = 0.10       # seconds between looks at the status row (a thin strip; the full match only runs
                               # when the icon's colour is in it, so most looks cost under a millisecond)
 IS_WIN = sys.platform == "win32"
@@ -634,13 +639,18 @@ GRADIENTS = {
 HEART_CORAL = (251, 90, 108)
 HEART_PINK = (255, 187, 248)
 GRADIENTS[HEART_CORAL] = (HEART_CORAL, HEART_PINK)
-# Frozen countdown (Bleed / Warden's Rage): the same number, greyed out
-PAUSE_GREY = (150, 152, 160)
-GRADIENTS[PAUSE_GREY] = ((128, 130, 138), (178, 180, 188))
+# Bleed: the frozen number in the bleed red above (dark red -> red).
+# Warden's Rage: the countdown in sky blue, darker at the top like the others.
+RAGE_BLUE = (40, 120, 255)
+GRADIENTS[RAGE_BLUE] = ((40, 110, 240), (130, 205, 255))
 
 
 def badge_colour(state):
-    return PAUSE_GREY if state == "paused" else HEART_CORAL
+    if state == "bleed":
+        return C.BLEED_RED
+    if state == "rage":
+        return RAGE_BLUE
+    return HEART_CORAL
 
 
 def shadow_shapes(size):
@@ -716,7 +726,7 @@ def _draw_stone(size, state, heal, ss, shadow=True):
     cx, cy = W / 2, pad + r
     ow = 0                              # CoS buttons have no outline - the face meets the world
 
-    a = {"locked": 255, "paused": 255, "tentative": 240, "searching": 235}.get(state, 150)
+    a = {"locked": 255, "bleed": 255, "rage": 255, "tentative": 240, "searching": 235}.get(state, 150)
 
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     # soft drop shadow, a little below the button like the game's
@@ -997,7 +1007,7 @@ class Reader(threading.Thread):
         self.nobar_since = None         # in Roblox with no health bar, since when
         self.dirty = False
         self._snap = {"state": "nobar", "left": None, "flash": False}
-        # Bleed / Warden's Rage: freeze the countdown while either shows (see ttailment.py)
+        # Bleed / Warden's Rage: spotted in the status row (see ttailment.py and _pause_check)
         self.ail = None
         if ttailment is not None:
             try:
@@ -1010,8 +1020,11 @@ class Reader(threading.Thread):
         elif _ailment_import_error:
             log("ailment watch couldn't load:\n" + _ailment_import_error)
         self.ailments = frozenset()     # regen-stopping ailments showing right now
-        self.pause_since = None         # countdown frozen since (perf_counter time)
-        self.frozen_left = None         # the seconds-left it froze on
+        self.mode = None                # what the countdown is doing about them: None | "bleed" | "rage"
+        self.pause_since = None         # Bleed: countdown frozen since (perf_counter time)
+        self.frozen_left = None         # Bleed: the seconds-left it froze on
+        self.freeze_beat = None         # Bleed: the tick time that number was counting down to
+        self.rage_due = None            # Rage: the tick time the blue countdown heads for (0 after it)
 
     def run(self):
         try:
@@ -1300,10 +1313,10 @@ class Reader(threading.Thread):
                     self.dirty = True
                     m.full_reset()
                     self.detector.reset()
-                if self.pause_since is not None or self.ailments:
-                    # a fresh start is not frozen: the status row is looked at again from
-                    # scratch when the bar is back, instead of carrying an old freeze over
-                    self.pause_since = self.frozen_left = None
+                if self.mode is not None or self.ailments:
+                    # a fresh start is not frozen or held: the status row is looked at again
+                    # from scratch when the bar is back, instead of carrying an old one over
+                    self._clear_mode()
                     self.ailments = frozenset()
                     if self.ail is not None:
                         self.ail.reset()
@@ -1328,43 +1341,76 @@ class Reader(threading.Thread):
         m.on_sample(now, fill)
         self.state = "locked" if m.anchor is not None else "searching"
 
+    def _clear_mode(self):
+        self.mode = None
+        self.pause_since = self.frozen_left = self.freeze_beat = self.rage_due = None
+
     def _pause_check(self, now):
-        """Bleed / Warden's Rage: True while the countdown is frozen (the caller then
-        skips the clock). Freezes on the number showing; on the way out, moves the
-        whole rhythm on by the frozen time so it carries on from that number."""
+        """Bleed / Warden's Rage. True while either is being handled (the caller then
+        skips the clock: no natural ticks come, and heals or hits then aren't ticks).
+          Bleed (wins when both show): frozen on the number showing, in red. On the way
+          out the whole rhythm moves on by the frozen time, so it carries on from that number.
+          Warden's Rage: blue, and the countdown keeps running on the rhythm. Past the tick
+          it was heading for it holds 0; when Rage then ends, that moment is the tick and
+          the countdown runs 15s from it. Rage ending before 0 changes nothing.
+          Rage ending while Bleed shows changes nothing either."""
         m = self.model
         ail = self.ail.active() if self.ail is not None else frozenset()
         if ail != self.ailments:
             self.ailments = ail
             self.dirty = True
-        # when the icon really came / went (the first look that saw it), not when it was sure
-        at = getattr(self.ail, "changed_at", None)
-        at = now if at is None or at > now or now - at > 2.0 else at
-        if ail:
-            if self.pause_since is None:
-                self.frozen_left = m.seconds_left(at)
-                if self.frozen_left is None:
-                    return False         # nothing counting yet: nothing to freeze
-                self.pause_since = at
-                m.note(now, f"{' + '.join(sorted(ail))} showing -> countdown frozen on "
-                            f"{math.ceil(self.frozen_left - 0.05)}")
-            self.detector.reset()        # damage while frozen isn't a heal to time
+        want = "bleed" if "bleed" in ail else "rage" if "wardens_rage" in ail else None
+        if want != self.mode:
+            # when the icon really came / went (the first look that saw it), not when it was sure
+            at = getattr(self.ail, "changed_at", None)
+            at = now if at is None or at > now or now - at > 2.0 else at
+            # leave the old mode; beat = when the next tick is due once it's left
+            if self.mode == "bleed":
+                beat = at + self.frozen_left            # carry on from the red number
+                m.shift(max(0.0, beat - self.freeze_beat), now)
+            elif self.mode == "rage":
+                beat = self.rage_due
+                if want is None and at >= beat:
+                    # it was holding 0: the tick that waited for Rage lands as Rage ends
+                    m.shift(at - beat, now)
+                    m.note(now, "Warden's Rage gone after the countdown reached 0 -> 15s from now")
+                elif want is None:
+                    m.note(now, f"Warden's Rage gone on {math.ceil(beat - at - 0.05)} -> carries on")
+            else:
+                beat = m.next_beat(at)
+            left_one = self.mode is not None
+            self._clear_mode()
+            if want is not None and beat is None:
+                return False                            # nothing counting yet: nothing to freeze or hold
+            if left_one:
+                self.detector.reset()                   # measure the bar afresh from here
+            if want == "bleed":
+                self.mode, self.pause_since, self.freeze_beat = "bleed", at, beat
+                self.frozen_left = max(0.0, beat - at)
+                m.note(now, f"{' + '.join(sorted(ail))} showing -> countdown frozen (red) on "
+                            f"{max(0, math.ceil(self.frozen_left - 0.05))}")
+            elif want == "rage":
+                self.mode, self.rage_due = "rage", beat
+                m.note(now, f"Warden's Rage showing -> blue, counting to 0 in {max(0.0, beat - at):.1f}s")
+        if self.mode is not None:
+            self.detector.reset()        # damage meanwhile isn't a heal to time
             return True
-        if self.pause_since is not None:
-            m.shift(max(0.0, at - self.pause_since), now)
-            self.pause_since = self.frozen_left = None
-            self.detector.reset()
         return False
+
+    def _shown(self, now):
+        """(state, seconds left, flash) for the badge."""
+        if self.mode is not None and self.state != "nobar":
+            if self.mode == "bleed":
+                return "bleed", self.frozen_left, False
+            return "rage", max(0.0, self.rage_due - now), False
+        return self.state, self.model.seconds_left(now), now < self.flash_until
 
     # ---- for the badge: never waits on the reader for more than a moment ----
     def snapshot(self):
         if self.lock.acquire(timeout=0.02):
             try:
-                now = time.perf_counter()
-                paused = self.pause_since is not None and self.state != "nobar"
-                self._snap = {"state": "paused" if paused else self.state,
-                              "left": self.frozen_left if paused else self.model.seconds_left(now),
-                              "flash": now < self.flash_until and not paused}
+                st, left, flash = self._shown(time.perf_counter())
+                self._snap = {"state": st, "left": left, "flash": flash}
             finally:
                 self.lock.release()
         return self._snap
@@ -1380,7 +1426,7 @@ class Reader(threading.Thread):
                 f"({self.full_searches} of the whole window)   bar's remembered spot: {self.home_note}",
                 f"looks at the bar: {self.looks[1]} at {SAMPLE_HZ} a second, {self.looks[0]} at {CALM_HZ} a second",
                 f"health bar: {self.bar}   reading: {self.fill}   state: {self.state}   tabbed out: {self.away}",
-                f"regen-stopping ailments: {sorted(self.ailments) or 'none'}   frozen: {self.pause_since is not None}   "
+                f"regen-stopping ailments: {sorted(self.ailments) or 'none'}   handling: {self.mode or 'nothing'}   "
                 f"icon match scores: " + (", ".join(f"{k} {v:.2f}" for k, v in self.ail.scores.items())
                                           if self.ail is not None else "watch not running"),
                 f"tick gap: {m.period:.3f}s  ({backed})  measured gaps: {[round(i, 2) for i in m.intervals]}",
