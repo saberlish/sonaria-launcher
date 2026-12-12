@@ -2,7 +2,7 @@
   "title": "TickTracker",
   "asset": "TickTracker",
   "main": "TickTracker/app/ticktracker.py",
-  "base_tag": "ticktracker-4.5.1",
-  "base_asset": "TickTracker-4.5.1.zip",
-  "base_sha256": "ca53ebe0b099bb9b4f77e086c3f83e20b44b28ba1ec23f82b493aeef89312a87"
+  "base_tag": "ticktracker-4.6.0",
+  "base_asset": "TickTracker-4.6.0.zip",
+  "base_sha256": "351b60c464d97520f8a43f1a32d1aa1df50aa56fe66a0f31adfa66e4e325ef90"
 }
