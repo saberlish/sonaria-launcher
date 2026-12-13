@@ -114,11 +114,6 @@ namespace Bloxstrap
                 App.FastFlags.Save();
             }
 
-            // Roblox's text uses the Creatures of Sonaria font and its pointer is the Sonaria cursor,
-            // unless a custom font or cursor is already in place
-            Sonaria.CosFont.InstallIfNoneChosen();
-            Sonaria.CosMods.InstallCursorIfNoneChosen();
-
             App.Settings.Save();
 
             App.Logger.WriteLine(LOG_IDENT, "Installation finished");
@@ -621,8 +616,6 @@ namespace Bloxstrap
                 {
                     // 3.1.0 added the Creatures of Sonaria font and the Sonaria cursor, and turned the Discord status on.
                     // all three have switches in settings (Mods and Integrations)
-                    Sonaria.CosFont.InstallIfNoneChosen();
-                    Sonaria.CosMods.InstallCursorIfNoneChosen();
                     App.Settings.Prop.UseDiscordRichPresence = true;
                 }
 
@@ -632,8 +625,6 @@ namespace Bloxstrap
                     // 3.1.4 only changes Roblox's own menus and chat, and draws them a little larger.
                     // it also has a slightly larger Sonaria cursor.
                     // only a font or cursor an earlier version installed is swapped: one picked by hand, or none, is left alone
-                    Sonaria.CosFont.ReplaceOldDefault();
-                    Sonaria.CosMods.ReplaceOldDefaultCursor();
                 }
 
                 if (Utilities.CompareVersions(existingVer, "3.5.5") == VersionComparison.LessThan)
@@ -656,6 +647,13 @@ namespace Bloxstrap
                     // 165 FPS became an option; anything that isn't an option falls back to 240
                     if (App.Settings.Prop.FramerateLimit > 0 && !Sonaria.RobloxSettings.FramerateLimits.Contains(App.Settings.Prop.FramerateLimit))
                         App.Settings.Prop.FramerateLimit = Sonaria.RobloxSettings.HighestSupported;
+                }
+
+                if (Utilities.CompareVersions(existingVer, "3.7.0") == VersionComparison.LessThan)
+                {
+                    // 3.7.0 removed the font and cursor mods to keep KoStrap within Roblox's rules
+                    // on third-party launchers, so any font or cursor files in the mods folder are cleared out
+                    Sonaria.CosMods.RemoveFontAndCursor();
                 }
 
                 App.Settings.Save();

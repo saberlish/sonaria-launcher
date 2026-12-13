@@ -104,6 +104,38 @@ namespace Bloxstrap.Sonaria
         }
 
         /// <summary>
+        /// Deletes every font and cursor file from the mods folder, so Roblox uses its own again
+        /// </summary>
+        public static void RemoveFontAndCursor()
+        {
+            const string LOG_IDENT = "CosMods::RemoveFontAndCursor";
+
+            try
+            {
+                if (!Directory.Exists(Paths.Modifications))
+                    return;
+
+                foreach (string file in Directory.GetFiles(Paths.Modifications, "*", SearchOption.AllDirectories))
+                {
+                    string relativeFile = Path.GetRelativePath(Paths.Modifications, file);
+
+                    if (!IsFontOrCursorFile(relativeFile))
+                        continue;
+
+                    Filesystem.AssertReadOnly(file);
+                    File.Delete(file);
+                }
+
+                App.Logger.WriteLine(LOG_IDENT, "Removed the font and cursor mods");
+            }
+            catch (Exception ex)
+            {
+                App.Logger.WriteLine(LOG_IDENT, "Could not remove every font or cursor file");
+                App.Logger.WriteException(LOG_IDENT, ex);
+            }
+        }
+
+        /// <summary>
         /// Whether a file in the mods folder (given relative to it) belongs to the font or cursor mods
         /// </summary>
         public static bool IsFontOrCursorFile(string relativeFile) =>

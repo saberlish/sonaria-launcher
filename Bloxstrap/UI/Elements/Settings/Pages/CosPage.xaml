@@ -13,7 +13,7 @@
       Title="CosPage"
       Scrollable="True">
     <StackPanel Margin="0,0,14,14">
-        <TextBlock Text="Everything made for Creatures of Sonaria: the in-game tools, kills, the Sonaria cursor and font, and server details." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Text="Everything made for Creatures of Sonaria: the in-game tools, kills and server details." FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
         <StackPanel DataContext="{x:Static vms:IntegrationsViewModel.Shared}">
             <TextBlock Text="Tools" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
@@ -79,36 +79,6 @@
                     <Slider Width="160" VerticalAlignment="Center" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding KillSoundVolume, Mode=TwoWay}" />
                     <TextBlock Margin="12,0,12,0" Width="40" VerticalAlignment="Center" Text="{Binding KillSoundVolumeLabel, Mode=OneWay}" />
                     <ui:Button Content="Test" Command="{Binding TestKillSoundCommand, Mode=OneTime}" />
-                </StackPanel>
-            </controls:OptionControl>
-        </StackPanel>
-
-        <StackPanel>
-            <StackPanel.DataContext>
-                <vms:ModsViewModel />
-            </StackPanel.DataContext>
-
-            <TextBlock Text="Cursor and font" FontSize="20" FontWeight="Medium" Margin="0,16,0,0" />
-
-            <controls:OptionControl 
-                Header="{x:Static resources:Strings.Menu_Mods_Presets_MouseCursor_Title}" 
-                Description="{x:Static resources:Strings.Menu_Mods_Presets_MouseCursor_Description}">
-                <ComboBox Margin="5,0,0,0" Padding="10,5,10,5" Width="200" ItemsSource="{Binding CursorTypeTask.Selections, Mode=OneTime}" Text="{Binding CursorTypeTask.NewState, Mode=TwoWay}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Path=., Converter={StaticResource EnumNameConverter}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </controls:OptionControl>
-
-            <controls:OptionControl 
-                Header="{x:Static resources:Strings.Menu_Mods_Misc_CustomFont_Title}"
-                Description="A font you choose replaces the font of Roblox's text in every game. The Creatures of Sonaria font (Source Sans, the font the game's own interface uses) only changes Roblox's own menus and chat, drawn a little larger, and leaves the fonts a game picked for itself alone.">
-                <StackPanel>
-                    <ui:Button Icon="PaintBrush24" Margin="0,0,0,8" Content="Use the Creatures of Sonaria font" Command="{Binding UseCosFontCommand}" Visibility="{Binding ChooseCustomFontVisibility, Mode=OneWay}" />
-                    <ui:Button Icon="DocumentAdd16" Content="{x:Static resources:Strings.Menu_Mods_Misc_CustomFont_Choose}" Command="{Binding ManageCustomFontCommand}" Visibility="{Binding ChooseCustomFontVisibility, Mode=OneWay}" />
-                    <ui:Button Icon="Delete16" Content="{x:Static resources:Strings.Menu_Mods_Misc_CustomFont_Remove}" Appearance="Danger" Command="{Binding ManageCustomFontCommand}" Visibility="{Binding DeleteCustomFontVisibility, Mode=OneWay}" />
                 </StackPanel>
             </controls:OptionControl>
         </StackPanel>

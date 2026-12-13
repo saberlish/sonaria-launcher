@@ -1380,11 +1380,13 @@ namespace Bloxstrap
 
             string modFontFamiliesFolder = Path.Combine(Paths.Modifications, "content\\fonts\\families");
 
-            bool modsSwitchedOff = Sonaria.RemoteConfig.Disabled.Mods;
+            // 3.7.0 removed the font and cursor mods (Roblox's rules don't allow replacing the client's fonts or cursors),
+            // so they're always left out, even if old files are still in the mods folder
+            bool modsSwitchedOff = true;
             bool engineSettingsSwitchedOff = Sonaria.RemoteConfig.Disabled.EngineSettings;
 
             if (modsSwitchedOff)
-                App.Logger.WriteLine(LOG_IDENT, "Font and cursor mods are switched off by Sonaria Software for now");
+                App.Logger.WriteLine(LOG_IDENT, "Font and cursor mods are no longer part of KoStrap, leaving them out");
 
             if (engineSettingsSwitchedOff)
                 App.Logger.WriteLine(LOG_IDENT, "Engine settings are switched off by Sonaria Software for now");
