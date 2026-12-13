@@ -1,13 +1,1 @@
-{
-  "notice": {
-    "text": "",
-    "link": ""
-  },
-  "disable": {
-    "tickTracker": false,
-    "fpsAbove240": false,
-    "engineSettings": false,
-    "mods": false,
-    "discordServerButton": false
-  }
-}
+{"notice":{"text":"","link":""},"disable":{"tickTracker":false,"fpsAbove240":false,"engineSettings":false,"mods":true,"discordServerButton":false}}
